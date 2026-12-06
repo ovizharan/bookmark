@@ -80,29 +80,31 @@ nav button[aria-pressed="true"] { background:var(--primary);color:var(--primary-
 .saved-info { flex:1;min-width:160px;overflow-wrap:anywhere }
 .saved-info strong,.saved-info span { display:block }
 .saved-swatch { width:24px;height:62px;border-radius:4px;border:1px solid var(--line) }
+
+#save-bookmark,#download { width:min(100%,110px);padding:10px 14px;background:var(--primary);color:var(--primary-text);font-weight:650 }
 </style>
 <header><h1>Kitap Ayracı</h1><p>Okuduğun kitaptan bir anı seç ve kendi ayracını tasarla.</p><nav aria-label="Kitap Ayracı menüsü"><button id="editor-tab" aria-pressed="true">Ayraç tasarla</button><button id="library-tab" aria-pressed="false">Kütüphane</button><button id="new-bookmark">Yeni ayraç</button></nav></header>
 <main>
 <form id="editor">
 <h2>Ayracını tasarla</h2>
-<label for="book">Kitap adı</label><input id="book" maxlength="90" value="Küçük Prens" required>
-<label for="scene">Aklında kalan sahne veya karakter</label><input id="scene" maxlength="65" value="Tilkiyle karşılaşma">
+<label for="book">Kitap adı</label><input id="book" maxlength="90" required>
+<label for="scene">Aklında kalan sahne veya karakter</label><input id="scene" maxlength="65">
 <div class="row">
 <div><label for="age">Yaş grubu</label><select id="age"><option>7–9</option><option selected>10–12</option><option>13+</option></select></div>
 <div><label for="level">Okuma seviyesi</label><select id="level"><option>Başlangıç</option><option selected>Orta</option><option>İleri</option></select></div>
 </div>
 <div class="row">
-<div><label for="art">Hazır çizim</label><select id="art"><option>Tilki</option><option>Orman</option><option>Deniz</option><option>Uzay</option></select></div>
-<div><label for="style">Renk paleti</label><select id="style"><option>Gün batımı</option><option>Orman yeşili</option><option>Gece mavisi</option></select></div>
+<div><label for="art">Hazır çizim</label><select id="art"><option>Tilki</option><option>Orman</option><option>Deniz</option><option>Uzay</option><option>Dağ</option><option>Kale</option><option>Ay</option><option>Balina</option><option>Kedi</option><option>Baykuş</option><option>Kelebek</option><option>Yel değirmeni</option><option>Deniz feneri</option><option>Balon</option><option>Roket</option><option>Kitap</option><option>Ağaç ev</option><option>Çadır</option><option>Robot</option><option>Dinozor</option><option>Kardan adam</option><option>Çiçek</option><option>Tren</option></select></div>
+<div><label for="style">Renk paleti</label><select id="style"><option>Gün batımı</option><option>Orman yeşili</option><option>Gece mavisi</option><option>Şeftali</option><option>Lavanta</option><option>Turkuaz</option><option>Gül kurusu</option><option>Limon</option><option>Kiremit</option><option>Deniz köpüğü</option><option>Gök mavisi</option><option>Erik</option><option>Fıstık yeşili</option><option>Karamel</option><option>Mercan</option><option>Kutup</option><option>Safran</option><option>Leylak pembesi</option><option>Zeytin</option><option>Şarap kırmızısı</option><option>Petrol mavisi</option><option>Gümüş</option><option>Yaban mersini</option></select></div>
 </div>
 <fieldset><legend>Okur avatarı</legend>
 <label><input type="checkbox" id="avatar"> Ayraca avatar ekle</label>
-<div id="avatarOptions" hidden><label for="gender">Cinsiyet tercihi</label><select id="gender"><option>Belirtmek istemiyorum</option><option>Kız</option><option>Erkek</option></select></div>
+<div id="avatarOptions" hidden><label for="gender">Cinsiyet tercihi</label><select id="gender"><option>Kız</option><option>Erkek</option></select></div>
 </fieldset>
 <label for="note">Ayraç metni</label><textarea id="note" maxlength="125" rows="2"></textarea>
 <button type="button" id="suggest">Metin önerisini kullan</button>
 </form>
-<section id="preview-panel"><h2>Önizleme</h2><canvas id="preview" width="600" height="1800" aria-label="Kitap ayracı önizlemesi"></canvas><div class="preview-actions"><button id="save-bookmark">Kaydet</button><button id="download">PNG indir</button></div><p id="status" role="status"></p></section>
+<section id="preview-panel"><h2>Önizleme</h2><canvas id="preview" width="600" height="1800" aria-label="Kitap ayracı önizlemesi"></canvas><div class="preview-actions"><button id="save-bookmark">Kaydet</button><button id="download">İndir</button></div><p id="status" role="status"></p></section>
 <section id="library" hidden><h2>Kütüphane</h2><p id="library-status" role="status"></p><ul id="library-list"></ul></section>
 </main>
 <script>
@@ -112,7 +114,27 @@ const ctx = canvas.getContext('2d');
 const palettes = [
   ['#f9ddb0','#e9a062','#843d34','#233b34'],
   ['#d5e6c8','#8eb792','#365b45','#183b33'],
-  ['#d6e5f7','#8ea9d6','#4e508a','#222f55']
+  ['#d6e5f7','#8ea9d6','#4e508a','#222f55'],
+  ["#ffe1d1","#ee9a86","#a7474a","#51252f"],
+  ["#ece1fa","#b7a0db","#685093","#352554"],
+  ["#d6f4ee","#75cfc1","#226b70","#153e45"],
+  ["#f7dde8","#d798ad","#9e4769","#53273c"],
+  ["#fff1b4","#e0c958","#83720e","#40370b"],
+  ["#f7d8c3","#d38468","#914438","#502620"],
+  ["#ddf4e5","#8dd3b2","#39775f","#184a39"],
+  ["#e3f3ff","#8fc7e7","#356d96","#1b3f63"],
+  ["#efdfeb","#bc8aae","#76395e","#45203b"],
+  ["#eef2ca","#b9cc75","#64782b","#354218"],
+  ["#f4e4cb","#cfab76","#8b5e32","#4c321d"],
+  ["#ffe1df","#ee9b97","#a74d54","#562731"],
+  ["#ebf0f5","#adbdcf","#516981","#293c52"],
+  ["#ffe9bd","#ecc069","#87591e","#493016"],
+  ["#fae3f5","#d59ac8","#8a4f87","#4c2750"],
+  ["#ece9d1","#b9b17c","#746631","#403919"],
+  ["#f6dfe3","#ca8696","#91374f","#521f30"],
+  ["#d8ebee","#81b9c4","#286679","#173d4b"],
+  ["#eef0f2","#bbbfc8","#616878","#343a49"],
+  ["#e5e8ff","#a2acf0","#505daf","#292f68"]
 ];
 
 function applyBookmarkTheme() {
@@ -147,6 +169,28 @@ function polygon(color,points) {
   ctx.closePath();
   ctx.fill();
 }
+const illustrationPaths = {
+  "Dağ": "M8 84 42 24 58 52 69 34 94 84Z M33 42 42 24 52 42 45 39 41 46 38 40Z",
+  "Kale": "M12 86V34H21V43H28V34H36V57H63V34H72V43H79V34H88V86H59V74Q50 60 41 74V86Z",
+  "Ay": "M72 16A37 37 0 1 0 85 70A33 33 0 0 1 72 16Z",
+  "Balina": "M8 60Q26 37 55 56Q73 57 87 41L95 37Q94 49 87 56L96 62Q87 68 78 65Q63 88 36 84Q14 81 8 60Z M20 62A3 3 0 1 0 26 62A3 3 0 1 0 20 62Z",
+  "Kedi": "M19 22 40 39Q50 36 60 39L81 22 83 60Q85 83 50 88Q15 83 17 60Z M32 57H42V63H32Z M58 57H68V63H58Z",
+  "Baykuş": "M20 28 37 38Q50 32 63 38L80 28 78 66Q77 89 50 92Q23 89 22 66Z M29 52A9 9 0 1 0 47 52A9 9 0 1 0 29 52Z M53 52A9 9 0 1 0 71 52A9 9 0 1 0 53 52Z",
+  "Kelebek": "M47 50C12 2 0 29 22 54C4 85 40 94 48 62H52C60 94 96 85 78 54C100 29 88 2 53 50Z",
+  "Yel değirmeni": "M38 85 44 52H56L62 85Z M46 48 22 26 28 20 51 43 73 19 80 26 56 50 79 72 72 79 50 56 28 79 21 72Z",
+  "Deniz feneri": "M36 88 41 43H59L64 88Z M38 32 50 18 62 32V43H38Z M4 29 34 33V41L4 48Z M66 33 96 29V48L66 41Z",
+  "Balon": "M50 14C15 14 14 51 43 72H57C86 51 85 14 50 14Z M42 79H58L56 90H44Z",
+  "Roket": "M50 12Q76 32 63 69H37Q24 32 50 12Z M43 41A7 7 0 1 0 57 41A7 7 0 1 0 43 41Z M35 59 23 71V81L38 74Z M65 59 77 71V81L62 74Z M43 77H57L50 94Z",
+  "Kitap": "M8 23Q35 17 48 30V82Q29 68 8 75Z M52 30Q65 17 92 23V75Q71 68 52 82Z",
+  "Ağaç ev": "M44 87V65H20V44L50 19 80 44V65H58V87Z M44 45H57V58H44Z M23 73H41V77H23Z M23 82H41V86H23Z",
+  "Çadır": "M7 85 50 22 93 85Z M36 85 50 60 64 85Z",
+  "Robot": "M30 34H70V60H30Z M37 43H44V51H37Z M56 43H63V51H56Z M46 24H54V34H46Z M24 65H76V88H24Z M13 68H21V86H13Z M79 68H87V86H79Z",
+  "Dinozor": "M10 79Q27 80 38 63L42 45Q49 29 62 25H86V44H68L64 54 70 58 66 63 59 59 54 79 60 84H45L42 75 34 85H22Z M72 31H78V36H72Z",
+  "Kardan adam": "M43 22H60V29H69V34H34V29H43Z M32 49A18 18 0 1 0 68 49A18 18 0 1 0 32 49Z M24 77A26 20 0 1 0 76 77A26 20 0 1 0 24 77Z M41 47H46V51H41Z M54 47H59V51H54Z",
+  "Çiçek": "M47 51H53V87H47Z M48 76Q15 78 20 59Q42 58 48 76Z M52 75Q78 52 83 64Q83 80 52 75Z M50 22Q31 6 31 29Q8 27 26 45Q14 64 38 57Q50 78 62 57Q86 64 74 45Q92 27 69 29Q69 6 50 22Z M43 41A7 7 0 1 0 57 41A7 7 0 1 0 43 41Z",
+  "Tren": "M12 63H25V35H54V58H75V44H86V70H93V79H12Z M33 43H46V54H33Z M23 85A7 7 0 1 0 37 85A7 7 0 1 0 23 85Z M64 85A7 7 0 1 0 78 85A7 7 0 1 0 64 85Z"
+};
+
 function drawArt(background,accent,dark,ink) {
   const detail = field('age').selectedIndex;
   ctx.save();
@@ -185,6 +229,20 @@ function drawArt(background,accent,dark,ink) {
       ctx.strokeStyle=background; ctx.lineWidth=23;
       ctx.beginPath(); ctx.ellipse(302,884,212,56,-0.36,0,Math.PI*2); ctx.stroke();
       break;
+    default: {
+      const path=illustrationPaths[field('art').value];
+      if(path) {
+        ctx.translate(83,665);
+        ctx.scale(4.34,4.34);
+        const drawing=new Path2D(path);
+        ctx.strokeStyle=ink;
+        ctx.lineWidth=2.5;
+        ctx.lineJoin='round';
+        ctx.stroke(drawing);
+        ctx.fillStyle=background;
+        ctx.fill(drawing,'evenodd');
+      }
+    }
   }
   ctx.restore();
 }
@@ -213,20 +271,29 @@ function drawText(text,y,height,maxSize,bold=false) {
   rows.forEach((line,i) => ctx.fillText(line,300,y+(i-(rows.length-1)/2)*size*1.2,width));
 }
 function render() {
+  field('avatarOptions').hidden=!field('avatar').checked;
+  if(document.body.dataset.theme!=='bookmark') {
+    ctx.fillStyle='#ffffff';
+    ctx.fillRect(0,0,600,1800);
+    ctx.strokeStyle='#8a8a8a';
+    ctx.lineWidth=4;
+    ctx.strokeRect(19,19,562,1762);
+    return;
+  }
   const [background,accent,dark,ink]=palettes[field('style').selectedIndex];
   ctx.fillStyle=background; ctx.fillRect(0,0,600,1800);
   ctx.strokeStyle=ink; ctx.lineWidth=3; ctx.strokeRect(19,19,562,1762);
   ctx.fillStyle=ink; ctx.textAlign='center'; ctx.textBaseline='middle';
-  drawText(field('book').value.trim() || 'Kitap adı',240,320,75,true);
+  drawText(field('book').value.trim(),240,320,75,true);
   drawArt(background,accent,dark,ink);
   ctx.fillStyle=ink;
   drawText(field('scene').value,1300,110,42,true);
   drawText(field('note').value,1490,235,44);
   if(field('avatar').checked) {
-    const hair = field('gender').selectedIndex;
+    const gender=field('gender').value;
     circle(300,1680,62,ink);
-    if(hair===1) polygon(accent,[[270,1656],[331,1656],[339,1715],[261,1715]]);
-    if(hair===2) circle(301,1669,31,accent);
+    if(gender==='Kız') polygon(accent,[[270,1656],[331,1656],[339,1715],[261,1715]]);
+    if(gender==='Erkek') circle(301,1669,31,accent);
     circle(300,1682,25,background);
     circle(292,1679,2,ink); circle(308,1679,2,ink);
     polygon(background,[[277,1721],[288,1707],[312,1707],[323,1721]]);
@@ -270,7 +337,7 @@ field('download').onclick=()=>{
     field('status').textContent='PNG hazır.';
   },'image/png');
 };
-suggest();
+render();
 
 const storageKey='kitap-ayraci.kutuphane.v1';
 const bookmarkFields=['book','scene','age','level','art','style','gender','note'];
@@ -308,6 +375,7 @@ function canReplaceDraft() {
 function openBookmark(item) {
   if(!canReplaceDraft()) return;
   for(const id of bookmarkFields) field(id).value=item.draft[id];
+  if(!field('gender').value) field('gender').selectedIndex=0;
   field('avatar').checked=item.draft.avatar;
   delete field('note').dataset.edited;
   if(item.draft.noteEdited) field('note').dataset.edited='true';
