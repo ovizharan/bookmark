@@ -26,6 +26,50 @@ canvas{display:block;width:min(100%,216px);height:auto;margin:0 auto 16px;box-sh
 #status{margin-bottom:0}
 [hidden]{display:none}
 @media(max-width:680px){main{grid-template-columns:1fr}header{padding-top:22px}}
+
+:root {
+  --page-start:#060817;
+  --page-end:#a800c4;
+  --glow:#087ba8;
+  --ui-text:#f8f3ff;
+  --panel:#14152c;
+  --control:#1e203e;
+  --line:#777294;
+  --button:#473366;
+  --primary:#e8b4ff;
+  --primary-text:#230c35;
+}
+body {
+  min-height:100vh;
+  background:linear-gradient(158deg,var(--page-start),var(--page-end)) fixed;
+  color:var(--ui-text);
+}
+body::before {
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:radial-gradient(ellipse at 52% 6%,var(--glow),transparent 64%),
+             linear-gradient(170deg,#030409 5%,#07091f 43%,#a800c4 100%);
+  transition:opacity .65s ease;
+}
+body[data-theme="bookmark"]::before { opacity:0 }
+header,form,section,fieldset { border-color:var(--line) }
+form,section { background:var(--panel) }
+input:not([type=checkbox]),select,textarea {
+  background:var(--control);
+  border-color:var(--line);
+}
+button { background:var(--button);color:var(--ui-text) }
+#download { background:var(--primary);color:var(--primary-text) }
+:focus-visible { outline:3px solid currentColor;outline-offset:3px }
+body,form,section,input,select,textarea,button,#download {
+  transition:color .4s ease,background-color .4s ease,border-color .4s ease;
+}
+@media(prefers-reduced-motion:reduce) {
+  *,body::before { transition:none!important }
+}
 </style>
 <header><h1>Kitap Ayracı</h1><p>Okuduğun kitaptan bir anı seç ve kendi ayracını tasarla.</p></header>
 <main>
@@ -59,6 +103,26 @@ const palettes = [
   ['#d5e6c8','#8eb792','#365b45','#183b33'],
   ['#d6e5f7','#8ea9d6','#4e508a','#222f55']
 ];
+
+function applyBookmarkTheme() {
+  const [background,accent,dark,ink]=palettes[field('style').selectedIndex];
+  const theme={
+    'page-start':ink,
+    'page-end':accent,
+    'ui-text':ink,
+    panel:background,
+    control:'#fffdf8',
+    line:dark,
+    button:'#fffdf8',
+    primary:ink,
+    'primary-text':'#ffffff'
+  };
+  for(const [name,color] of Object.entries(theme)) {
+    document.documentElement.style.setProperty('--'+name,color);
+  }
+  document.body.dataset.theme='bookmark';
+}
+
 function circle(x,y,r,color) {
   ctx.fillStyle=color;
   ctx.beginPath();
@@ -170,18 +234,20 @@ function suggest() {
 }
 field('editor').addEventListener('submit',event=>event.preventDefault());
 field('editor').addEventListener('input',event=>{
+  applyBookmarkTheme();
   if(['scene','level'].includes(event.target.id) && !field('note').dataset.edited) suggest();
   if(event.target.id==='note') field('note').dataset.edited='true';
   field('status').textContent='';
   render();
 });
-field('suggest').onclick=()=>{delete field('note').dataset.edited; suggest();};
+field('suggest').onclick=()=>{applyBookmarkTheme(); delete field('note').dataset.edited; suggest();};
 field('download').onclick=()=>{
   if(!field('book').value.trim()) {
     field('status').textContent='İndirmek için kitap adını yaz.';
     field('book').focus();
     return;
   }
+  applyBookmarkTheme();
   canvas.toBlob(blob=>{
     if(!blob) {field('status').textContent='PNG oluşturulamadı.';return;}
     const url=URL.createObjectURL(blob);
