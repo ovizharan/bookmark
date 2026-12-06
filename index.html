@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kitap Ayracı</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f3e9;color:#173934;font:16px system-ui,sans-serif}
+header,main{width:min(100% - 32px,1000px);margin:auto}
+header{padding:40px 0 25px;border-bottom:1px solid #d9ded2}
+h1{font:clamp(36px,7vw,64px) Georgia,serif;margin:0}
+header p{margin:8px 0 0}
+main{display:grid;grid-template-columns:1.3fr 1fr;gap:24px;padding:24px 0}
+form,section{background:#fffdf8;border:1px solid #d9ded2;border-radius:20px;padding:24px}
+h2{margin:0 0 18px;font:28px Georgia,serif}
+label{display:block;font-weight:650;margin:12px 0 6px}
+input,select,textarea,button{font:inherit;border-radius:8px}
+input:not([type=checkbox]),select,textarea{width:100%;padding:9px;background:white;border:1px solid #aab9ac;color:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+fieldset{margin:15px 0;padding:10px;border:1px solid #aab9ac;border-radius:8px}
+legend{font-weight:650}
+button{border:0;padding:10px 14px;background:#e5ece1;color:inherit;cursor:pointer}
+section{text-align:center}
+canvas{display:block;width:min(100%,216px);height:auto;margin:0 auto 16px;box-shadow:0 8px 24px #17393430}
+#download{background:#173934;color:white;font-weight:650}
+#status{margin-bottom:0}
+[hidden]{display:none}
+@media(max-width:680px){main{grid-template-columns:1fr}header{padding-top:22px}}
+</style>
+<header><h1>Kitap Ayracı</h1><p>Okuduğun kitaptan bir anı seç ve kendi ayracını tasarla.</p></header>
+<main>
+<form id="editor">
+<h2>Ayracını tasarla</h2>
+<label for="book">Kitap adı</label><input id="book" maxlength="90" value="Küçük Prens" required>
+<label for="scene">Aklında kalan sahne veya karakter</label><input id="scene" maxlength="65" value="Tilkiyle karşılaşma">
+<div class="row">
+<div><label for="age">Yaş grubu</label><select id="age"><option>7–9</option><option selected>10–12</option><option>13+</option></select></div>
+<div><label for="level">Okuma seviyesi</label><select id="level"><option>Başlangıç</option><option selected>Orta</option><option>İleri</option></select></div>
+</div>
+<div class="row">
+<div><label for="art">Hazır çizim</label><select id="art"><option>Tilki</option><option>Orman</option><option>Deniz</option><option>Uzay</option></select></div>
+<div><label for="style">Renk paleti</label><select id="style"><option>Gün batımı</option><option>Orman yeşili</option><option>Gece mavisi</option></select></div>
+</div>
+<fieldset><legend>Okur avatarı</legend>
+<label><input type="checkbox" id="avatar"> Ayraca avatar ekle</label>
+<div id="avatarOptions" hidden><label for="gender">Cinsiyet tercihi</label><select id="gender"><option>Belirtmek istemiyorum</option><option>Kız</option><option>Erkek</option></select></div>
+</fieldset>
+<label for="note">Ayraç metni</label><textarea id="note" maxlength="125" rows="2"></textarea>
+<button type="button" id="suggest">Metin önerisini kullan</button>
+</form>
+<section><h2>Önizleme</h2><canvas id="preview" width="600" height="1800" aria-label="Kitap ayracı önizlemesi"></canvas><button id="download">PNG indir</button><p id="status" role="status"></p></section>
+</main>
+<script>
+const field = id => document.getElementById(id);
+const canvas = field('preview');
+const ctx = canvas.getContext('2d');
+const palettes = [
+  ['#f9ddb0','#e9a062','#843d34','#233b34'],
+  ['#d5e6c8','#8eb792','#365b45','#183b33'],
+  ['#d6e5f7','#8ea9d6','#4e508a','#222f55']
+];
+function circle(x,y,r,color) {
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fill();
+}
+function polygon(color,points) {
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  points.forEach(([x,y],index) => index ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  ctx.closePath();
+  ctx.fill();
+}
+function drawArt(background,accent,dark,ink) {
+  const detail = field('age').selectedIndex;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(38,490,524,730);
+  ctx.clip();
+  ctx.fillStyle=accent;
+  ctx.fillRect(38,490,524,730);
+  circle(405,676,88,background);
+  for(let i=0;i<8+detail*9;i++) {
+    circle(60+(i*131)%480,530+(i*67)%435,i%3+2,background);
+  }
+  polygon(dark,[[38,1100],[143,900],[239,976],[357,838],[565,1035],[565,1220],[38,1220]]);
+  polygon(ink,[[38,1150],[200,1030],[360,1130],[565,1000],[565,1220],[38,1220]]);
+  switch(field('art').value) {
+    case 'Tilki':
+      polygon('#b6502d',[[117,778],[226,835],[368,835],[480,778],[449,998],[300,1119],[143,998]]);
+      polygon('#fff1d6',[[139,920],[300,1010],[458,920],[440,1003],[300,1120],[153,1003]]);
+      circle(234,942,13,ink); circle(366,942,13,ink); circle(300,1046,18,ink);
+      break;
+    case 'Orman':
+      for(const [x,y,size] of [[160,1040,75],[300,990,123],[444,1040,76]]) {
+        polygon(background,[[x,y-size*2],[x-size,y],[x+size,y]]);
+        ctx.fillStyle=background; ctx.fillRect(x-9,y-4,18,53);
+      }
+      break;
+    case 'Deniz':
+      ctx.fillStyle='#306982'; ctx.fillRect(38,965,524,255);
+      polygon(ink,[[184,956],[446,956],[400,1014],[220,1014]]);
+      polygon('#fff1d6',[[304,723],[304,932],[199,932]]);
+      polygon(background,[[320,777],[320,932],[414,932]]);
+      break;
+    case 'Uzay':
+      ctx.fillStyle=ink; ctx.fillRect(38,945,524,275);
+      circle(302,884,130,dark);
+      ctx.strokeStyle=background; ctx.lineWidth=23;
+      ctx.beginPath(); ctx.ellipse(302,884,212,56,-0.36,0,Math.PI*2); ctx.stroke();
+      break;
+  }
+  ctx.restore();
+}
+function lines(text,size,bold,width) {
+  ctx.font=(bold?'bold ':'')+size+'px Georgia';
+  const result=[];
+  let line='';
+  for (const word of text.trim().split(/\s+/u)) {
+    const next=line ? line+' '+word : word;
+    if (ctx.measureText(next).width<=width) { line=next; continue; }
+    if (line) result.push(line);
+    line='';
+    for (const letter of word) {
+      if (ctx.measureText(line+letter).width>width) { result.push(line); line=''; }
+      line+=letter;
+    }
+  }
+  if(line) result.push(line);
+  return result;
+}
+function drawText(text,y,height,maxSize,bold=false) {
+  const width=490;
+  let size=maxSize;
+  let rows=lines(text,size,bold,width);
+  while(rows.length*size*1.2>height && size>20) rows=lines(text,--size,bold,width);
+  rows.forEach((line,i) => ctx.fillText(line,300,y+(i-(rows.length-1)/2)*size*1.2,width));
+}
+function render() {
+  const [background,accent,dark,ink]=palettes[field('style').selectedIndex];
+  ctx.fillStyle=background; ctx.fillRect(0,0,600,1800);
+  ctx.strokeStyle=ink; ctx.lineWidth=3; ctx.strokeRect(19,19,562,1762);
+  ctx.fillStyle=ink; ctx.textAlign='center'; ctx.textBaseline='middle';
+  drawText(field('book').value.trim() || 'Kitap adı',240,320,75,true);
+  drawArt(background,accent,dark,ink);
+  ctx.fillStyle=ink;
+  drawText(field('scene').value,1300,110,42,true);
+  drawText(field('note').value,1490,235,44);
+  if(field('avatar').checked) {
+    const hair = field('gender').selectedIndex;
+    circle(300,1680,62,ink);
+    if(hair===1) polygon(accent,[[270,1656],[331,1656],[339,1715],[261,1715]]);
+    if(hair===2) circle(301,1669,31,accent);
+    circle(300,1682,25,background);
+    circle(292,1679,2,ink); circle(308,1679,2,ink);
+    polygon(background,[[277,1721],[288,1707],[312,1707],[323,1721]]);
+  }
+  field('avatarOptions').hidden=!field('avatar').checked;
+}
+function suggest() {
+  const scene=field('scene').value.trim().replace(/[.!?]+$/u,'');
+  const prompts=[
+    scene ? 'Aklımda kalan: '+scene+'.' : 'Bu kitaptan bir anı seçtim.',
+    scene ? 'Kitaptan aklımda kalan bölüm: '+scene+'. Bu bölümü hatırlamak istiyorum.' : 'Bu kitaptaki bir sahneyi yeniden okumak istiyorum.',
+    scene ? 'Yeniden düşünmek istediğim bölüm: '+scene+'. Bu sahne bana ne düşündürdü?' : 'Bu kitap bakış açımı nasıl değiştirdi?'
+  ];
+  field('note').value=prompts[field('level').selectedIndex];
+  render();
+}
+field('editor').addEventListener('submit',event=>event.preventDefault());
+field('editor').addEventListener('input',event=>{
+  if(['scene','level'].includes(event.target.id) && !field('note').dataset.edited) suggest();
+  if(event.target.id==='note') field('note').dataset.edited='true';
+  field('status').textContent='';
+  render();
+});
+field('suggest').onclick=()=>{delete field('note').dataset.edited; suggest();};
+field('download').onclick=()=>{
+  if(!field('book').value.trim()) {
+    field('status').textContent='İndirmek için kitap adını yaz.';
+    field('book').focus();
+    return;
+  }
+  canvas.toBlob(blob=>{
+    if(!blob) {field('status').textContent='PNG oluşturulamadı.';return;}
+    const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');
+    link.href=url;
+    link.download=(field('book').value.trim().replace(/[<>:"/\\|?*]/g,'-') || 'kitap-ayraci')+'.png';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    field('status').textContent='PNG hazır.';
+  },'image/png');
+};
+suggest();
+</script>
+</html>
