@@ -70,8 +70,18 @@ body,form,section,input,select,textarea,button,#download {
 @media(prefers-reduced-motion:reduce) {
   *,body::before { transition:none!important }
 }
+
+nav { display:flex; flex-wrap:wrap; gap:8px; margin-top:20px }
+nav button[aria-pressed="true"] { background:var(--primary);color:var(--primary-text) }
+.preview-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px }
+#library { grid-column:1/-1;text-align:left }
+#library-list { list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px }
+#library-list li { display:flex;gap:14px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:12px }
+.saved-info { flex:1;min-width:160px;overflow-wrap:anywhere }
+.saved-info strong,.saved-info span { display:block }
+.saved-swatch { width:24px;height:62px;border-radius:4px;border:1px solid var(--line) }
 </style>
-<header><h1>Kitap Ayracı</h1><p>Okuduğun kitaptan bir anı seç ve kendi ayracını tasarla.</p></header>
+<header><h1>Kitap Ayracı</h1><p>Okuduğun kitaptan bir anı seç ve kendi ayracını tasarla.</p><nav aria-label="Kitap Ayracı menüsü"><button id="editor-tab" aria-pressed="true">Ayraç tasarla</button><button id="library-tab" aria-pressed="false">Kütüphane</button><button id="new-bookmark">Yeni ayraç</button></nav></header>
 <main>
 <form id="editor">
 <h2>Ayracını tasarla</h2>
@@ -92,7 +102,8 @@ body,form,section,input,select,textarea,button,#download {
 <label for="note">Ayraç metni</label><textarea id="note" maxlength="125" rows="2"></textarea>
 <button type="button" id="suggest">Metin önerisini kullan</button>
 </form>
-<section><h2>Önizleme</h2><canvas id="preview" width="600" height="1800" aria-label="Kitap ayracı önizlemesi"></canvas><button id="download">PNG indir</button><p id="status" role="status"></p></section>
+<section id="preview-panel"><h2>Önizleme</h2><canvas id="preview" width="600" height="1800" aria-label="Kitap ayracı önizlemesi"></canvas><div class="preview-actions"><button id="save-bookmark">Kaydet</button><button id="download">PNG indir</button></div><p id="status" role="status"></p></section>
+<section id="library" hidden><h2>Kütüphane</h2><p id="library-status" role="status"></p><ul id="library-list"></ul></section>
 </main>
 <script>
 const field = id => document.getElementById(id);
@@ -260,5 +271,130 @@ field('download').onclick=()=>{
   },'image/png');
 };
 suggest();
+
+const storageKey='kitap-ayraci.kutuphane.v1';
+const bookmarkFields=['book','scene','age','level','art','style','gender','note'];
+let activeId=null;
+let cleanDraft;
+
+function currentDraft() {
+  const draft=Object.fromEntries(bookmarkFields.map(id=>[id,field(id).value]));
+  draft.avatar=field('avatar').checked;
+  draft.noteEdited=Boolean(field('note').dataset.edited);
+  return draft;
+}
+
+function readLibrary() {
+  const stored=JSON.parse(localStorage.getItem(storageKey) || '[]');
+  if(!Array.isArray(stored)) throw new Error('Invalid bookmark library');
+  return stored.filter(item=>item && typeof item.id==='string' && item.draft && typeof item.draft.book==='string');
+}
+
+function showView(view) {
+  const libraryOpen=view==='library';
+  field('editor').hidden=libraryOpen;
+  field('preview-panel').hidden=libraryOpen;
+  field('library').hidden=!libraryOpen;
+  field('editor-tab').setAttribute('aria-pressed',String(!libraryOpen));
+  field('library-tab').setAttribute('aria-pressed',String(libraryOpen));
+  if(libraryOpen) renderLibrary();
+}
+
+function canReplaceDraft() {
+  return JSON.stringify(currentDraft())===cleanDraft ||
+    confirm('Kaydedilmemiş değişiklikler var. Bu taslağı kapatmak istiyor musun?');
+}
+
+function openBookmark(item) {
+  if(!canReplaceDraft()) return;
+  for(const id of bookmarkFields) field(id).value=item.draft[id];
+  field('avatar').checked=item.draft.avatar;
+  delete field('note').dataset.edited;
+  if(item.draft.noteEdited) field('note').dataset.edited='true';
+  activeId=item.id;
+  cleanDraft=JSON.stringify(currentDraft());
+  showView('editor');
+  applyBookmarkTheme();
+  render();
+  field('status').textContent='Kaydedilen ayraç açıldı.';
+  field('book').focus();
+}
+
+function renderLibrary() {
+  const list=field('library-list');
+  const message=field('library-status');
+  list.replaceChildren();
+  try {
+    const items=readLibrary();
+    message.textContent=items.length ? '' : 'Henüz kaydedilmiş bir ayraç yok.';
+    for(const item of items) {
+      const row=document.createElement('li');
+      const swatch=document.createElement('span');
+      const options=Array.from(field('style').options);
+      const palette=palettes[options.findIndex(option=>option.value===item.draft.style)] || palettes[0];
+      swatch.className='saved-swatch';
+      swatch.setAttribute('aria-hidden','true');
+      swatch.style.background='linear-gradient('+palette[0]+','+palette[1]+','+palette[2]+')';
+      const info=document.createElement('div');
+      info.className='saved-info';
+      const title=document.createElement('strong');
+      title.textContent=item.draft.book;
+      const detail=document.createElement('span');
+      detail.textContent=[item.draft.art,item.draft.style].filter(Boolean).join(' · ');
+      info.append(title,detail);
+      const open=document.createElement('button');
+      open.type='button';
+      open.textContent='Aç';
+      open.setAttribute('aria-label',item.draft.book+' ayracını aç');
+      open.onclick=()=>openBookmark(item);
+      row.append(swatch,info,open);
+      list.append(row);
+    }
+  } catch {
+    message.textContent='Kütüphaneye şu anda erişilemiyor.';
+  }
+}
+
+field('editor-tab').onclick=()=>showView('editor');
+field('library-tab').onclick=()=>showView('library');
+field('new-bookmark').onclick=()=>{
+  if(!canReplaceDraft()) return;
+  field('editor').reset();
+  field('book').value='';
+  field('scene').value='';
+  field('note').value='';
+  delete field('note').dataset.edited;
+  activeId=null;
+  cleanDraft=JSON.stringify(currentDraft());
+  for(const property of ['page-start','page-end','ui-text','panel','control','line','button','primary','primary-text']) {
+    document.documentElement.style.removeProperty('--'+property);
+  }
+  delete document.body.dataset.theme;
+  showView('editor');
+  render();
+  field('status').textContent='';
+  field('book').focus();
+};
+field('save-bookmark').onclick=()=>{
+  if(!field('book').value.trim()) {
+    field('status').textContent='Kaydetmek için kitap adını yaz.';
+    field('book').focus();
+    return;
+  }
+  try {
+    const items=readLibrary();
+    const id=activeId || crypto.randomUUID();
+    const draft=currentDraft();
+    const record={id,draft};
+    localStorage.setItem(storageKey,JSON.stringify([record,...items.filter(item=>item.id!==id)]));
+    activeId=id;
+    cleanDraft=JSON.stringify(draft);
+    applyBookmarkTheme();
+    field('status').textContent='Ayraç kütüphaneye kaydedildi.';
+  } catch {
+    field('status').textContent='Ayraç kaydedilemedi. Tarayıcı depolama ayarlarını kontrol et.';
+  }
+};
+cleanDraft=JSON.stringify(currentDraft());
 </script>
 </html>
